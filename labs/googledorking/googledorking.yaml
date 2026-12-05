@@ -1,0 +1,341 @@
+#cloud-config
+
+users:
+  - name: labuser
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+
+# Example demo password for local use only. Change it before running (see README).
+chpasswd:
+  expire: false
+  users:
+    - name: labuser
+      password: '$6$uifMx4M8wCxUbnDp$2d5SysNURnwNvKR6P/JAeSoNrb9XWu0aTXTttB8IeGchHylRstkXZHk2f3b/banCOS/.91OV3KcoaZxYvpcN0/'
+      type: hash
+
+write_files:
+  # ---------- Login banner ----------
+  - path: /usr/local/bin/lab-banner.sh
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      echo "Created by fawaz-komo"
+
+  # ---------- gdork tool and fake indexed pages ----------
+  - path: /usr/local/bin/gdork
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env python3
+      """
+      gdork - a local, offline search-operator practice tool.
+
+      It behaves like a tiny slice of Google: it understands the operators
+      taught in the module (site:, intitle:, inurl:, filetype:, intext:,
+      cache:, "quoted phrases", * wildcard, OR) and searches a small local
+      index of fake indexed pages instead of the real internet.
+
+      Usage:
+        gdork 'site:example.local login'
+        gdork 'intitle:"index of" filetype:sql'
+        gdork 'cache:example.local/config'
+      """
+      import json
+      import re
+      import sys
+
+      INDEX_PATH = "/opt/dork/index.json"
+      CACHE_PATH = "/opt/dork/cached.json"
+
+      OP_RE = re.compile(r'(site|intitle|inurl|filetype|intext):("[^"]*"|\S+)', re.IGNORECASE)
+
+
+      def load(path):
+          with open(path) as f:
+              return json.load(f)
+
+
+      def strip_quotes(v):
+          if v.startswith('"') and v.endswith('"') and len(v) >= 2:
+              return v[1:-1]
+          return v
+
+
+      def parse_query(q):
+          ops = {}
+          for m in OP_RE.finditer(q):
+              op = m.group(1).lower()
+              val = strip_quotes(m.group(2))
+              ops.setdefault(op, []).append(val)
+          remainder = OP_RE.sub(" ", q)
+          # OR is a keyword, not a real filter in this toy tool; drop it, keep the rest as free words
+          free_words = [w for w in remainder.replace('"', ' ').split() if w.upper() != "OR" and w != "*"]
+          has_wildcard = "*" in remainder
+          return ops, free_words, has_wildcard
+
+
+      def matches(record, ops, free_words):
+          title = record.get("title", "").lower()
+          url = record.get("url", "").lower()
+          domain = record.get("domain", "").lower()
+          filetype = record.get("filetype", "").lower()
+          content = record.get("content", "").lower()
+
+          for v in ops.get("site", []):
+              if v.lower().lstrip("*.") not in domain:
+                  return False
+          for v in ops.get("intitle", []):
+              if v.lower() not in title:
+                  return False
+          for v in ops.get("inurl", []):
+              if v.lower() not in url:
+                  return False
+          for v in ops.get("filetype", []):
+              if v.lower() != filetype:
+                  return False
+          for v in ops.get("intext", []):
+              if v.lower() not in content:
+                  return False
+          for w in free_words:
+              wl = w.lower()
+              if wl not in title and wl not in content and wl not in url:
+                  return False
+          return True
+
+
+      def main():
+          if len(sys.argv) < 2:
+              print("Usage: gdork '<query>'")
+              sys.exit(1)
+          query = " ".join(sys.argv[1:])
+
+          if query.strip().lower().startswith("cache:"):
+              target = query.strip()[len("cache:"):].strip()
+              cached = load(CACHE_PATH)
+              hit = cached.get(target)
+              if hit:
+                  print(f"Google's cached copy of {target}\n")
+                  print(f"Title: {hit['title']}")
+                  print(f"Cached on: {hit['cached_date']}")
+                  print("-" * 60)
+                  print(hit["content"])
+              else:
+                  print(f"cache: no cached copy found for '{target}'")
+              return
+
+          ops, free_words, wildcard = parse_query(query)
+          records = load(INDEX_PATH)
+          results = [r for r in records if matches(r, ops, free_words)]
+
+          if not results:
+              print(f"No results found for: {query}")
+              return
+
+          print(f"{len(results)} result(s) for: {query}\n")
+          for r in results:
+              print(f"Title: {r['title']}")
+              print(f"URL:   {r['url']}")
+              print(f"Type:  {r['filetype']}")
+              snippet = r["content"][:160].replace("\n", " ")
+              print(f"       {snippet}...")
+              print("-" * 60)
+
+
+      if __name__ == "__main__":
+          main()
+
+  - path: /opt/dork/index.json
+    content: |
+      [
+        {
+          "url": "brightcore-industries.local/portal/login",
+          "domain": "brightcore-industries.local",
+          "title": "BrightCore Partner Login",
+          "filetype": "html",
+          "content": "Partner login portal for BrightCore Industries staff. Authorized personnel only. Recovery code for locked accounts: amber-falcon-1182"
+        },
+        {
+          "url": "brightcore-industries.local/about",
+          "domain": "brightcore-industries.local",
+          "title": "About BrightCore Industries",
+          "filetype": "html",
+          "content": "BrightCore Industries is a manufacturing firm founded in 2004. We value our partners and customers."
+        },
+        {
+          "url": "brightcore-industries.local/backup/staff_passwords.xls",
+          "domain": "brightcore-industries.local",
+          "title": "Staff Passwords Backup",
+          "filetype": "xls",
+          "content": "Backup spreadsheet of staff passwords, exported from HR system. Emergency unlock token: cobalt-marten-2207"
+        },
+        {
+          "url": "brightcore-industries.local/admin/",
+          "domain": "brightcore-industries.local",
+          "title": "Index of /admin",
+          "filetype": "dir",
+          "content": "Open directory listing exposing internal admin tools and scripts. Access token: driftwood-falcon-6630"
+        },
+        {
+          "url": "brightcore-industries.local/backups/db/",
+          "domain": "brightcore-industries.local",
+          "title": "Index of /backups/db",
+          "filetype": "sql",
+          "content": "Open directory containing a database dump file, db_backup_2024.sql. Dump access token: granite-otter-5593"
+        },
+        {
+          "url": "lakeside-county.gov.local/reports/audit2024.pdf",
+          "domain": "lakeside-county.gov.local",
+          "title": "2024 Internal Audit Report",
+          "filetype": "pdf",
+          "content": "Lakeside County internal audit report. This document is marked confidential and was not meant for public release. Access token: harbor-sparrow-4471"
+        },
+        {
+          "url": "lakeside-county.gov.local/news/budget",
+          "domain": "lakeside-county.gov.local",
+          "title": "County Budget News",
+          "filetype": "html",
+          "content": "Public announcement regarding the county's annual budget meeting schedule."
+        },
+        {
+          "url": "lakeside-county.gov.local/admin/reports/",
+          "domain": "lakeside-county.gov.local",
+          "title": "Index of /reports/admin",
+          "filetype": "xlsx",
+          "content": "Open directory of administrative reports in spreadsheet form. Report bundle token: cinder-lark-8810"
+        },
+        {
+          "url": "coastal-university.edu.local/students/archive/passwords_old/",
+          "domain": "coastal-university.edu.local",
+          "title": "Index of /students/archive/passwords_old",
+          "filetype": "dir",
+          "content": "An old, forgotten password archive directory still indexed by search engines. Archive token: ember-quail-3365"
+        },
+        {
+          "url": "coastal-university.edu.local/admissions",
+          "domain": "coastal-university.edu.local",
+          "title": "Coastal University Admissions",
+          "filetype": "html",
+          "content": "Information for prospective students about applying to Coastal University."
+        }
+      ]
+
+  - path: /opt/dork/cached.json
+    content: |
+      {
+        "brightcore-industries.local/config": {
+          "title": "BrightCore Industries - Configuration (removed)",
+          "cached_date": "3 weeks ago",
+          "content": "This page has been removed from the live site, but Google's cache still has a copy.\nDatabase host: db01.internal.brightcore-industries.local\nAPI key exposed in this old config page: topaz-finch-7718"
+        }
+      }
+
+  # ---------- 01-site-operator ----------
+  - path: /home/labuser/labs/01-site-operator/TASK.txt
+    defer: true
+    content: |
+      Lab 1: The site: Operator
+
+      You've been hired to audit brightcore-industries.local. Your first task
+      is to find any login pages on their domain.
+
+      Use gdork to construct the right query. Submit the recovery code shown
+      on the page you find.
+
+        gdork 'your query here'
+  # ---------- 02-filetype-operator ----------
+  - path: /home/labuser/labs/02-filetype-operator/TASK.txt
+    defer: true
+    content: |
+      Lab 2: The filetype: Operator
+
+      Somewhere in the index, an Excel spreadsheet (.xls) mentions staff
+      passwords. Find it using the filetype: operator and submit the
+      emergency unlock token it contains.
+  # ---------- 03-intitle-operator ----------
+  - path: /home/labuser/labs/03-intitle-operator/TASK.txt
+    defer: true
+    content: |
+      Lab 3: The intitle: Operator
+
+      Find a page whose title indicates an open directory listing for an
+      admin folder - the classic "index of /admin" pattern. Submit the
+      access token it exposes.
+  # ---------- 04-combined-gov-pdf ----------
+  - path: /home/labuser/labs/04-combined-gov-pdf/TASK.txt
+    defer: true
+    content: |
+      Lab 4: Combining Operators
+
+      You suspect lakeside-county.gov.local has accidentally published a
+      confidential PDF report. Combine site:, filetype:, and a keyword to
+      find it. Submit the access token inside.
+  # ---------- 05-sql-dump-directory ----------
+  - path: /home/labuser/labs/05-sql-dump-directory/TASK.txt
+    defer: true
+    content: |
+      Lab 5: Open Directory + File Type
+
+      Somewhere on the index, an open directory listing exposes a SQL
+      database dump file. Combine intitle: and filetype: to find it.
+      Submit the dump access token.
+  # ---------- 06-cache-operator ----------
+  - path: /home/labuser/labs/06-cache-operator/TASK.txt
+    defer: true
+    content: |
+      Lab 6: The cache: Operator
+
+      brightcore-industries.local used to have a /config page. It has since
+      been removed from the live site - but Google may still have a cached
+      copy. Use the cache: operator to view it.
+
+        gdork 'cache:brightcore-industries.local/config'
+
+      Submit the API key exposed in the cached copy.
+  # ---------- 07-wildcard-operator ----------
+  - path: /home/labuser/labs/07-wildcard-operator/TASK.txt
+    defer: true
+    content: |
+      Lab 7: Wildcards
+
+      coastal-university.edu.local has an old, forgotten password archive
+      directory still indexed. Use intitle:"index of", the * wildcard, the
+      word passwords, and site: together to find it. Submit the archive
+      token.
+  # ---------- 08-four-operators ----------
+  - path: /home/labuser/labs/08-four-operators/TASK.txt
+    defer: true
+    content: |
+      Lab 8: Four Operators at Once
+
+      Find .xlsx files in admin directories on lakeside-county.gov.local
+      that have an open directory structure. Build the most precise query
+      you can, using at least four operators. Submit the report bundle
+      token.
+  # ---------- Student notes ----------
+  - path: /home/labuser/labs/README.txt
+    defer: true
+    content: |
+      Google Dorking labs
+
+      gdork is a local, offline tool that understands the same operators as
+      Google: site:, intitle:, inurl:, filetype:, intext:, cache:, quoted
+      phrases, and the * wildcard. It searches a small local index of fake
+      indexed pages instead of the real internet - so these labs are safe to
+      practice on and don't touch anyone's real website.
+
+      Usage:
+        gdork 'site:example.local login'
+        gdork 'intitle:"index of" filetype:sql'
+        gdork 'cache:example.local/config'
+
+      Each lab has a folder in ~/labs with a TASK.txt. Submit the recovered
+      token exactly as found.
+
+runcmd:
+  # login: remove the generic Ubuntu text and show a one-line banner
+  - touch /home/labuser/.hushlogin
+  - chmod -x /etc/update-motd.d/*
+  - truncate -s 0 /etc/motd
+  - |
+    printf '\n# Lab banner\n/usr/local/bin/lab-banner.sh\n' >> /home/labuser/.bashrc
+  - chown -R labuser:labuser /home/labuser

@@ -1,0 +1,284 @@
+#cloud-config
+
+users:
+  - name: labuser
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+
+# Example demo password for local use only. Change it before running (see README).
+chpasswd:
+  expire: false
+  users:
+    - name: labuser
+      password: '$6$uifMx4M8wCxUbnDp$2d5SysNURnwNvKR6P/JAeSoNrb9XWu0aTXTttB8IeGchHylRstkXZHk2f3b/banCOS/.91OV3KcoaZxYvpcN0/'
+      type: hash
+
+packages:
+  - xfce4
+  - xfce4-terminal
+  - lightdm
+  - firefox
+  - openjdk-17-jre-headless
+  - python3-flask
+  - curl
+
+write_files:
+  # ---------- Login banner ----------
+  - path: /usr/local/bin/lab-banner.sh
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      echo "Created by fawaz-komo"
+  # ---------- Target web app ----------
+  - path: /opt/portal/app.py
+    content: |
+      import base64
+      from flask import Flask, request, make_response, render_template_string
+
+      app = Flask(__name__)
+
+      BUILD_HEADER = "build-7824-rc2"
+      HIDDEN_FIELD_VALUE = "guest-tier-2208"
+      PREVIEW_SECRET = "preview-cobalt-6630"
+      COOKIE_SECRET = "copper-falcon-4409"
+      VALID_USER = "admin"
+      VALID_PASS = "welcome1"
+      WORDLIST = ["summer1","dragon01","qwerty99","welcome1","letmein7","shadow22",
+                  "phoenix3","hunter88","winter55","tiger007","matrix42","comet19",
+                  "rocket88","silver07","copper44"]
+
+      HOME = """<!DOCTYPE html><html><head><title>Staff Portal</title></head>
+      <body>
+      <h1>Staff Portal</h1>
+      <p>Welcome to the internal staff portal.</p>
+      <ul>
+      <li><a href="/login">Staff Login</a></li>
+      <li><a href="/preview?mode=guest">Preview release notes</a></li>
+      </ul>
+      </body></html>"""
+
+      LOGIN_FORM = """<!DOCTYPE html><html><head><title>Staff Login</title></head>
+      <body>
+      <h1>Staff Login</h1>
+      <form method="POST" action="/login">
+        <input type="hidden" name="access_level" value="{hidden}">
+        <label>Username: <input type="text" name="username"></label><br>
+        <label>Password: <input type="password" name="password"></label><br>
+        <button type="submit">Log in</button>
+      </form>
+      </body></html>""".replace("{hidden}", HIDDEN_FIELD_VALUE)
+
+      @app.after_request
+      def add_headers(resp):
+          resp.headers["X-Lab-Build"] = BUILD_HEADER
+          return resp
+
+      @app.route("/")
+      def home():
+          resp = make_response(HOME)
+          cookie_val = base64.b64encode(COOKIE_SECRET.encode()).decode()
+          resp.set_cookie("session_hint", cookie_val)
+          return resp
+
+      @app.route("/login", methods=["GET", "POST"])
+      def login():
+          if request.method == "GET":
+              return LOGIN_FORM
+          username = request.form.get("username", "")
+          password = request.form.get("password", "")
+          access_level = request.form.get("access_level", "guest")
+          if access_level == "admin":
+              return "Welcome, administrator. Staff tools unlocked.", 200
+          if username == VALID_USER and password == VALID_PASS:
+              return f"Welcome back, {username}.", 200
+          return "Invalid credentials.", 401
+
+      @app.route("/preview")
+      def preview():
+          mode = request.args.get("mode", "guest")
+          if mode == "admin":
+              return f"ADMIN PREVIEW: upcoming release codeword is {PREVIEW_SECRET}"
+          return "GUEST PREVIEW: release notes are not yet available."
+
+      @app.route("/internal/reports")
+      def internal_reports():
+          return "Internal reports index. Nothing linked here from the homepage."
+
+      if __name__ == "__main__":
+          app.run(host="0.0.0.0", port=8000)
+
+  - path: /etc/systemd/system/portal.service
+    content: |
+      [Unit]
+      Description=Staff Portal (Burp Suite lab target)
+      After=network.target
+
+      [Service]
+      ExecStart=/usr/bin/python3 /opt/portal/app.py
+      Restart=always
+      User=root
+
+      [Install]
+      WantedBy=multi-user.target
+
+  # ---------- 00-install-burp ----------
+  - path: /home/labuser/labs/00-install-burp/TASK.txt
+    defer: true
+    content: |
+      Lab 0: Install and Launch Burp Suite
+
+      Burp Suite Community Edition is not pre-installed. Install it yourself,
+      the way the module describes.
+
+      1. Open Firefox in this desktop and go to the official Burp Suite
+         download page.
+      2. Download the Linux installer (or the cross-platform JAR - Java is
+         already installed on this VM: run `java -version` to confirm).
+      3. Run the installer, or launch the JAR with:
+           java -jar burpsuite_community_*.jar
+      4. When Burp opens, choose "Temporary Project" > "Use Burp defaults".
+      5. Go to Proxy > Proxy Settings and confirm a listener is active on
+         127.0.0.1:8080 (green status).
+      6. Configure Firefox to proxy through 127.0.0.1:8080 for HTTP and
+         HTTPS (Settings > Network Settings > Manual proxy configuration),
+         or install FoxyProxy from the Firefox Add-ons store and point it
+         at 127.0.0.1:8080.
+
+      The target app for the rest of these labs is already running at:
+        http://localhost:8000/
+      No submission for this lab - it's setup for the ones that follow.
+  # ---------- 01-first-intercept ----------
+  - path: /home/labuser/labs/01-first-intercept/TASK.txt
+    defer: true
+    content: |
+      Lab 1: First Intercept
+
+      With Burp running and Intercept on, browse to:
+        http://localhost:8000/
+      Forward the request in Burp. In the response, check the response
+      headers for a custom header set by this app (not a standard browser
+      or server header).
+
+      Submit the value of that header.
+  # ---------- 02-tamper-request ----------
+  - path: /home/labuser/labs/02-tamper-request/TASK.txt
+    defer: true
+    content: |
+      Lab 2: Tamper the Request
+
+      Browse to:
+        http://localhost:8000/preview?mode=guest
+      With Intercept on, catch the request in Burp and change the mode
+      parameter's value before forwarding it.
+
+      Submit the codeword that appears once you forward the tampered
+      request.
+  # ---------- 03-hidden-field ----------
+  - path: /home/labuser/labs/03-hidden-field/TASK.txt
+    defer: true
+    content: |
+      Lab 3: Hidden in Plain Sight
+
+      Browse to:
+        http://localhost:8000/login
+      The visible page only shows username and password fields. Use Burp
+      (the HTML Modification option to unhide form fields, or just read the
+      raw response in Burp Proxy) to find a hidden field on this page.
+
+      Submit the hidden field's value.
+  # ---------- 04-site-map ----------
+  - path: /home/labuser/labs/04-site-map/TASK.txt
+    defer: true
+    content: |
+      Lab 4: Map the Site
+
+      With Burp's proxy active and Intercept off, browse around:
+        http://localhost:8000/
+      Visit every linked page. Then open Burp's Target > Site Map and look
+      for anything you did not reach by clicking a link - something you'd
+      only find by guessing or by recognizing a naming pattern from the
+      pages you did see.
+
+      Submit the path of that endpoint (for example: /something/here).
+  # ---------- 05-intruder ----------
+  - path: /home/labuser/labs/05-intruder/TASK.txt
+    defer: true
+    content: |
+      Lab 5: Brute Force with Intruder
+
+      The login form at http://localhost:8000/login accepts the username
+      "admin" and checks the password against a weak value. wordlist.txt in
+      this folder has fifteen candidates, one of which is correct.
+
+      Capture a login POST request in Burp, send it to Intruder, mark the
+      password parameter as the payload position, load wordlist.txt as a
+      Preset List payload, and run a Sniper attack. Find the one response
+      that differs from the rest (status code or response length).
+
+      Submit the working password.
+  # ---------- 06-decoder ----------
+  - path: /home/labuser/labs/06-decoder/TASK.txt
+    defer: true
+    content: |
+      Lab 6: Decode It
+
+      Browse to:
+        http://localhost:8000/
+      Check the response for a cookie named session_hint. Its value is
+      encoded. Use Burp's Decoder tab (or the matching decode operation) to
+      recover the original text.
+
+      Submit the decoded value.
+  - path: /home/labuser/labs/05-intruder/wordlist.txt
+    defer: true
+    content: |
+      summer1
+      dragon01
+      qwerty99
+      welcome1
+      letmein7
+      shadow22
+      phoenix3
+      hunter88
+      winter55
+      tiger007
+      matrix42
+      comet19
+      rocket88
+      silver07
+      copper44
+
+  # ---------- Student notes ----------
+  - path: /home/labuser/labs/README.txt
+    defer: true
+    content: |
+      Web Proxy (Burp Suite) labs
+
+      Each lab has a folder in ~/labs with a TASK.txt. Do Lab 0 first to get
+      Burp installed and your browser configured, then work through 1-6 in
+      order. Submit the recovered text exactly as found.
+
+      The target app for every lab is already running at http://localhost:8000/
+
+  # ---------- Desktop autologin ----------
+  - path: /etc/lightdm/lightdm.conf.d/50-lab-autologin.conf
+    content: |
+      [Seat:*]
+      autologin-user=labuser
+      autologin-user-timeout=0
+
+runcmd:
+  # login shell: remove generic Ubuntu text and show a one-line banner (for terminal sessions)
+  - touch /home/labuser/.hushlogin
+  - chmod -x /etc/update-motd.d/*
+  - truncate -s 0 /etc/motd
+  - |
+    printf '\n# Lab banner\n/usr/local/bin/lab-banner.sh\n' >> /home/labuser/.bashrc
+  # target app
+  - systemctl daemon-reload
+  - systemctl enable --now portal.service
+  # boot to the desktop
+  - systemctl set-default graphical.target
+  - systemctl enable lightdm
+  - chown -R labuser:labuser /home/labuser

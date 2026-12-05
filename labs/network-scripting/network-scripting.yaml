@@ -1,0 +1,366 @@
+#cloud-config
+
+# Cloud images ship with empty package lists, so one metadata update is
+# needed for the packages below to install.
+package_update: true
+packages:
+  - python3-requests
+  - python3-bs4
+  - python3-scapy
+  - tcpdump
+
+users:
+  - name: labuser
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+
+# Example demo password for local use only. Change it before running (see README).
+chpasswd:
+  expire: false
+  users:
+    - name: labuser
+      password: '$6$uifMx4M8wCxUbnDp$2d5SysNURnwNvKR6P/JAeSoNrb9XWu0aTXTttB8IeGchHylRstkXZHk2f3b/banCOS/.91OV3KcoaZxYvpcN0/'
+      type: hash
+
+write_files:
+  # ---------- Login banner ----------
+  - path: /usr/local/bin/lab-banner.sh
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      echo "Created by fawaz-komo"
+
+  - path: /etc/systemd/system/netlabs.service
+    owner: root:root
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Network scripting lab services
+      After=network.target
+
+      [Service]
+      ExecStart=/usr/bin/python3 /opt/netlabs/netlabs.py
+      Restart=always
+      RestartSec=2
+
+      [Install]
+      WantedBy=multi-user.target
+
+  # ---------- Lab services ----------
+  # Lab servers: ports 2000-2003 (sockets) and 80 (web). Standard library only.
+  - path: /opt/netlabs/netlabs.py
+    owner: root:root
+    permissions: '0700'
+    content: |
+      #!/usr/bin/env python3
+      """Network scripting labs: socket servers 2000-2003 and a web app on 80."""
+      import hmac
+      import os
+      import random
+      import secrets
+      import socket
+      import socketserver
+      import struct
+      import threading
+      import time
+      from collections import defaultdict, deque
+      from http.cookies import SimpleCookie
+      from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+      from urllib.parse import parse_qs
+
+      BASE_PORT = int(os.environ.get("LAB_PORT_BASE", "2000"))
+      WEB_PORT = int(os.environ.get("LAB_WEB_PORT", "80"))
+
+      PHRASE_ECHO = "cedar-beacon-2031"
+      PHRASE_BUGGY = "willow-signal-7758"
+      PHRASE_CHUNKS = "granite-harvest-614"
+      PHRASE_QUIZ = "falcon-ledger-9082"
+      PHRASE_LINKS = "juniper-atlas-4406"
+      PHRASE_LOGIN = "marble-compass-1175"
+
+      WEB_USER = os.environ.get("LAB_WEB_USER", "webuser")
+      WEB_PASS = os.environ.get("LAB_WEB_PASS", "ExamplePass-1")
+      ARCHIVE_PATH = "/archive/2f9d41b7"
+
+      WINDOW_SECONDS = 15
+      REQUIRED_HITS = 10
+
+
+      class Tracker:
+          """Counts successes per client IP inside a sliding time window."""
+
+          def __init__(self):
+              self.lock = threading.Lock()
+              self.hits = defaultdict(deque)
+
+          def hit(self, ip):
+              now = time.monotonic()
+              with self.lock:
+                  q = self.hits[ip]
+                  q.append(now)
+                  while q and now - q[0] > WINDOW_SECONDS:
+                      q.popleft()
+                  n = len(q)
+                  done = n >= REQUIRED_HITS
+                  if done:
+                      q.clear()
+                  return n, done
+
+          def reset(self, ip):
+              with self.lock:
+                  self.hits[ip].clear()
+
+
+      echo_tracker = Tracker()
+      buggy_tracker = Tracker()
+
+
+      class LabTCPServer(socketserver.ThreadingTCPServer):
+          allow_reuse_address = True
+          daemon_threads = True
+          request_queue_size = 64
+
+
+      class EchoHandler(socketserver.BaseRequestHandler):
+          """2000: send a random response; the client must send it back exactly."""
+
+          def handle(self):
+              conn = self.request
+              ip = self.client_address[0]
+              conn.settimeout(3)
+              token = "RESPONSE-" + secrets.token_hex(6)
+              try:
+                  conn.sendall((token + "\n").encode())
+                  data = conn.recv(1024)
+              except OSError:
+                  return
+              if data.decode(errors="replace").strip() == token:
+                  n, done = echo_tracker.hit(ip)
+                  msg = f"Access phrase: {PHRASE_ECHO}\n" if done else f"OK {n}/{REQUIRED_HITS}\n"
+              else:
+                  echo_tracker.reset(ip)
+                  msg = "WRONG: that was not the exact response\n"
+              try:
+                  conn.sendall(msg.encode())
+              except OSError:
+                  pass
+
+
+      class BuggyHandler(socketserver.BaseRequestHandler):
+          """2001: fails about 40% of the time (empty close or connection reset)."""
+
+          def handle(self):
+              conn = self.request
+              ip = self.client_address[0]
+              roll = random.random()
+              if roll < 0.2:
+                  return
+              if roll < 0.4:
+                  conn.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                  conn.close()
+                  return
+              n, done = buggy_tracker.hit(ip)
+              msg = f"Access phrase: {PHRASE_BUGGY}\n" if done else f"Hello from the buggy server ({n}/{REQUIRED_HITS})\n"
+              try:
+                  conn.sendall(msg.encode())
+              except OSError:
+                  pass
+
+
+      class ChunkHandler(socketserver.BaseRequestHandler):
+          """2002: response of unknown length (3 KB to 12 KB), then the connection closes."""
+
+          def handle(self):
+              target = random.randint(3000, 12000)
+              lines, size, i = [], 0, 0
+              while size < target:
+                  line = f"block {i:04d} {secrets.token_hex(16)}\n"
+                  lines.append(line)
+                  size += len(line)
+                  i += 1
+              lines.append(f"END-OF-TRANSMISSION after {i} blocks\n")
+              lines.append(f"Access phrase: {PHRASE_CHUNKS}\n")
+              data = "".join(lines).encode()
+              try:
+                  for k in range(0, len(data), 700):
+                      self.request.sendall(data[k:k + 700])
+                      time.sleep(0.01)
+              except OSError:
+                  pass
+
+
+      class QuizHandler(socketserver.StreamRequestHandler):
+          """2003: interactive question and answer session."""
+
+          timeout = 60
+
+          def handle(self):
+              a, b = random.randint(11, 49), random.randint(3, 9)
+              c, d = random.randint(100, 499), random.randint(100, 499)
+              questions = [
+                  ("Which socket family constant is used for IPv4 addressing?", "af_inet"),
+                  ("Which socket type constant is used for TCP?", "sock_stream"),
+                  ("Which socket method binds a server to an address and port?", "bind"),
+                  (f"What is {a} multiplied by {b}?", str(a * b)),
+                  (f"What is {c} plus {d}?", str(c + d)),
+              ]
+              try:
+                  self.wfile.write(b"Socket quiz. Answer all 5 questions to get the access phrase.\n")
+                  for i, (question, answer) in enumerate(questions, 1):
+                      self.wfile.write(f"Question {i}/5: {question}\n> ".encode())
+                      reply = self.rfile.readline(256).decode(errors="replace")
+                      if not reply:
+                          return
+                      given = reply.strip().lower().removeprefix("socket.").removesuffix("()")
+                      if given != answer:
+                          self.wfile.write(b"Wrong answer. Connection closed.\n")
+                          return
+                  self.wfile.write(f"All answers correct. Access phrase: {PHRASE_QUIZ}\n".encode())
+              except OSError:
+                  pass
+
+
+      PAGES = ["about", "docs", "contact", "news", "products", "support", "blog", "careers", "partners"]
+      SESSIONS = {}
+      SESSION_LOCK = threading.Lock()
+
+
+      def page(title, body):
+          return (
+              "<!doctype html><html><head><meta charset='utf-8'>"
+              f"<title>{title}</title></head><body><h1>{title}</h1>{body}</body></html>"
+          )
+
+
+      def home_page():
+          nav = "".join(f'<li><a href="/{p}">{p.title()}</a></li>' for p in PAGES)
+          return page(
+              "Northwind Networks",
+              f"<ul>{nav}</ul>"
+              '<p><a href="/login">Staff login</a></p>'
+              '<footer><a href="https://example.org/">Partner site</a> | '
+              f'<a href="{ARCHIVE_PATH}">Archive</a></footer>',
+          )
+
+
+      def login_form(csrf, error=""):
+          msg = f'<p style="color:#b00">{error}</p>' if error else ""
+          return page(
+              "Staff login",
+              msg
+              + '<form method="post" action="/login">'
+              + f'<input type="hidden" name="csrf_token" value="{csrf}">'
+              + 'Username <input name="username"><br>'
+              + 'Password <input type="password" name="password"><br>'
+              + '<button type="submit">Log in</button></form>',
+          )
+
+
+      class WebHandler(BaseHTTPRequestHandler):
+          server_version = "Northwind/1.0"
+
+          def log_message(self, *args):
+              pass
+
+          def send_body(self, code, body, headers=()):
+              data = body.encode()
+              self.send_response(code)
+              self.send_header("Content-Type", "text/html; charset=utf-8")
+              self.send_header("Content-Length", str(len(data)))
+              for key, value in headers:
+                  self.send_header(key, value)
+              self.end_headers()
+              self.wfile.write(data)
+
+          def redirect(self, location):
+              self.send_response(302)
+              self.send_header("Location", location)
+              self.send_header("Content-Length", "0")
+              self.end_headers()
+
+          def session(self, create=False):
+              cookie = SimpleCookie(self.headers.get("Cookie", ""))
+              sid = cookie["session"].value if "session" in cookie else None
+              with SESSION_LOCK:
+                  sess = SESSIONS.get(sid)
+                  if sess is None and create:
+                      if len(SESSIONS) > 5000:
+                          SESSIONS.pop(next(iter(SESSIONS)))
+                      sid = secrets.token_hex(16)
+                      sess = SESSIONS[sid] = {"csrf": secrets.token_hex(8), "auth": False}
+                  return sid, sess
+
+          def do_GET(self):
+              path = self.path.split("?", 1)[0]
+              if path == "/":
+                  self.send_body(200, home_page())
+              elif path.strip("/") in PAGES:
+                  name = path.strip("/")
+                  self.send_body(200, page(name.title(), "<p>Nothing to see here yet.</p>"))
+              elif path == ARCHIVE_PATH:
+                  self.send_body(200, page("Archive", f"<p>Access phrase: {PHRASE_LINKS}</p>"))
+              elif path == "/login":
+                  sid, sess = self.session(create=True)
+                  self.send_body(200, login_form(sess["csrf"]),
+                                 [("Set-Cookie", f"session={sid}; Path=/; HttpOnly")])
+              elif path == "/dashboard":
+                  _, sess = self.session()
+                  if sess and sess["auth"]:
+                      self.send_body(200, page("Dashboard", f"<p>Welcome back. Access phrase: {PHRASE_LOGIN}</p>"))
+                  else:
+                      self.redirect("/login")
+              else:
+                  self.send_body(404, page("Not found", "<p>No such page.</p>"))
+
+          def do_POST(self):
+              if self.path.split("?", 1)[0] != "/login":
+                  self.send_body(404, page("Not found", "<p>No such page.</p>"))
+                  return
+              sid, sess = self.session()
+              if not sess:
+                  self.send_body(403, page("Forbidden", "<p>No session. Load the login page first.</p>"))
+                  return
+              length = min(int(self.headers.get("Content-Length") or 0), 4096)
+              fields = parse_qs(self.rfile.read(length).decode(errors="replace"))
+              token = fields.get("csrf_token", [""])[0]
+              user = fields.get("username", [""])[0]
+              password = fields.get("password", [""])[0]
+              if not hmac.compare_digest(token.encode(), sess["csrf"].encode()):
+                  self.send_body(403, page("Forbidden", "<p>Invalid CSRF token.</p>"))
+                  return
+              sess["csrf"] = secrets.token_hex(8)
+              ok_user = hmac.compare_digest(user.encode(), WEB_USER.encode())
+              ok_pass = hmac.compare_digest(password.encode(), WEB_PASS.encode())
+              if ok_user and ok_pass:
+                  sess["auth"] = True
+                  self.redirect("/dashboard")
+              else:
+                  self.send_body(200, login_form(sess["csrf"], "Invalid username or password."))
+
+
+      def start(server):
+          threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+      def main():
+          handlers = (EchoHandler, BuggyHandler, ChunkHandler, QuizHandler)
+          for offset, handler in enumerate(handlers):
+              start(LabTCPServer(("0.0.0.0", BASE_PORT + offset), handler))
+          ThreadingHTTPServer(("0.0.0.0", WEB_PORT), WebHandler).serve_forever()
+
+
+      if __name__ == "__main__":
+          main()
+
+runcmd:
+  # login: remove the generic Ubuntu text and show a one-line banner
+  - touch /home/labuser/.hushlogin
+  - chmod -x /etc/update-motd.d/*
+  - truncate -s 0 /etc/motd
+  - |
+    printf '\n# Lab banner\n/usr/local/bin/lab-banner.sh\n' >> /home/labuser/.bashrc
+  - chown -R labuser:labuser /home/labuser
+  # lab services
+  - systemctl daemon-reload
+  - systemctl enable --now netlabs.service

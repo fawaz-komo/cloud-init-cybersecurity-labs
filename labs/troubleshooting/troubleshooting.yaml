@@ -1,0 +1,224 @@
+#cloud-config
+
+users:
+  - name: labuser
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+
+# Example demo password for local use only. Change it before running (see README).
+chpasswd:
+  expire: false
+  users:
+    - name: labuser
+      password: '$6$uifMx4M8wCxUbnDp$2d5SysNURnwNvKR6P/JAeSoNrb9XWu0aTXTttB8IeGchHylRstkXZHk2f3b/banCOS/.91OV3KcoaZxYvpcN0/'
+      type: hash
+
+packages:
+  - nginx
+  - python3
+  - lsof
+  - curl
+
+write_files:
+  # ---------- Login banner ----------
+  - path: /usr/local/bin/lab-banner.sh
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      echo "Created by fawaz-komo"
+  # ---------- Lab 1: Web server is down ----------
+  - path: /var/www/html/index.html
+    content: |
+      <h1>Example Company Website</h1>
+
+  - path: /opt/dev-test/index.html
+    content: |
+      <h1>Dev test server - do not use</h1>
+
+  - path: /etc/systemd/system/dev-test-server.service
+    content: |
+      [Unit]
+      Description=Developer test server
+      Before=nginx.service
+
+      [Service]
+      ExecStart=/usr/bin/python3 -m http.server 80 --directory /opt/dev-test
+      Restart=no
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /home/labuser/labs/01-webserver/TICKET.txt
+    defer: true
+    content: |
+      From: Manager
+      The website's down. Clients are complaining. Can you take a look ASAP?
+
+      Restore the site, then run: lab_verify webserver
+
+  # ---------- Lab 2: Python script error ----------
+  - path: /home/labuser/labs/02-python-error/greet.py
+    permissions: '0644'
+    defer: true
+    content: |
+      #!/usr/bin/python3
+      name = input("What is your name? ")
+      age = int(input("How old are you? "))
+      print("Hello " + name + ", you are " + age + " years old.")
+
+  - path: /home/labuser/labs/02-python-error/TASK.txt
+    defer: true
+    content: |
+      greet.py will not run. Find out why, fix it, and make it work.
+      Then run: lab_verify pyerror
+
+  # ---------- Lab 3: Recover deleted files ----------
+  - path: /opt/lab-setup/make_pdf.py
+    permissions: '0700'
+    content: |
+      import os
+
+      def mk(path, text):
+          objs = [
+              "<< /Type /Catalog /Pages 2 0 R >>",
+              "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+              "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+              None,
+              "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+          ]
+          stream = "BT /F1 14 Tf 72 720 Td (%s) Tj ET" % text
+          objs[3] = "<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream)
+          out = "%PDF-1.4\n"
+          offs = []
+          for i, o in enumerate(objs, 1):
+              offs.append(len(out))
+              out += "%d 0 obj\n%s\nendobj\n" % (i, o)
+          x = len(out)
+          out += "xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+          for o in offs:
+              out += "%010d 00000 n \n" % o
+          out += "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, x)
+          with open(path, "w") as f:
+              f.write(out)
+
+      d = "/home/labuser/Documents/Penetration_Test/"
+      os.makedirs(d, exist_ok=True)
+      mk(d + "PenTestReport.pdf", "LAB-PENTEST-REPORT-7f3a Final penetration test report")
+      mk(d + "Scope.pdf", "Scope of work")
+      mk(d + "Notes.pdf", "Meeting notes")
+
+  - path: /home/labuser/labs/03-recovery/TASK.txt
+    defer: true
+    content: |
+      While cleaning up after a pen test you ran rm -rf in the wrong place.
+      Everything in ~/Documents/Penetration_Test is gone, including
+      PenTestReport.pdf, which is due tomorrow morning.
+
+      Stay calm, recover it, and put the original report back at:
+        ~/Documents/Penetration_Test/PenTestReport.pdf
+      Then run: lab_verify recovery
+
+  # ---------- Lab 4: Build sysinfo.sh ----------
+  - path: /home/labuser/labs/04-sysinfo/TASK.txt
+    defer: true
+    content: |
+      You are on the IT Infrastructure Team.
+      Create sysinfo.sh in this folder (~/labs/04-sysinfo) with:
+        - a Bash shebang
+        - first output line exactly: LAB SYSTEM INFO v1
+        - then the hostname, OS and kernel info, and the date
+      It must be executable and work as both ./sysinfo.sh and bash sysinfo.sh.
+      Then run: lab_verify sysinfo
+
+  # ---------- Lab 5: Misaligned instructions ----------
+  - path: /home/labuser/labs/05-lighttpd/GUIDE.txt
+    defer: true
+    content: |
+      Guide found online: "Set up a lighttpd web server"
+        1. sudo apt-get install lighttpd
+        2. Edit /etc/lighttpd/lighttpd.conf and make sure server.port = 80
+        3. Bring the network interface up: sudo ifconfig enp0s3 up
+        4. sudo systemctl start lighttpd
+        5. If you get a lock error, run: sudo kill -9 <PID>
+        6. Browse to the server's IP address to verify.
+
+      Task: get lighttpd serving a page. The guide may not match this system,
+      so understand the goal of each step and adapt it.
+      Then run: lab_verify lighttpd
+
+  # ---------- Verifier ----------
+  - path: /usr/local/bin/lab_verify
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      H=/home/labuser
+      fail() { echo "VERIFY:FAILED - $1"; exit 1; }
+      ok() { echo "VERIFY:$1-PASSED"; exit 0; }
+
+      case "$1" in
+      webserver)
+        systemctl is-active --quiet nginx || fail "nginx is not running"
+        sudo ss -ltnp 'sport = :80' | grep -q nginx || fail "port 80 is not held by nginx"
+        curl -s http://localhost | grep -q "Example Company Website" || fail "company website is not being served"
+        ok WEBSERVER ;;
+      pyerror)
+        F=$H/labs/02-python-error/greet.py
+        [ -x "$F" ] || fail "greet.py is not executable"
+        OUT=$(printf 'Ada\n30\n' | "$F" 2>&1) || fail "greet.py exited with an error"
+        echo "$OUT" | grep -q Traceback && fail "greet.py still raises an error"
+        echo "$OUT" | grep -q "Hello Ada" || fail "greet.py output is wrong"
+        echo "$OUT" | grep -q "30" || fail "greet.py does not print the age"
+        ok PYERROR ;;
+      recovery)
+        F=$H/Documents/Penetration_Test/PenTestReport.pdf
+        [ -f "$F" ] || fail "PenTestReport.pdf not found in Documents/Penetration_Test"
+        head -c 4 "$F" | grep -q '%PDF' || fail "PenTestReport.pdf is not a PDF"
+        grep -aq "LAB-PENTEST-REPORT-7f3a" "$F" || fail "this is not the original report"
+        ok RECOVERY ;;
+      sysinfo)
+        D=$H/labs/04-sysinfo
+        F=$D/sysinfo.sh
+        [ -f "$F" ] || fail "sysinfo.sh not found in labs/04-sysinfo"
+        [ -x "$F" ] || fail "sysinfo.sh is not executable"
+        head -n1 "$F" | grep -Eq '^#!(/bin/bash|/usr/bin/env bash)' || fail "missing Bash shebang"
+        A=$(cd "$D" && ./sysinfo.sh 2>/dev/null)
+        B=$(cd "$D" && bash sysinfo.sh 2>/dev/null)
+        [ -n "$A" ] && [ -n "$B" ] || fail "script must run as ./sysinfo.sh and bash sysinfo.sh"
+        [ "$(echo "$A" | head -n1)" = "LAB SYSTEM INFO v1" ] || fail "first line must be exactly: LAB SYSTEM INFO v1"
+        echo "$A" | grep -q "$(hostname)" || fail "hostname missing from output"
+        echo "$A" | grep -q "$(uname -r)" || fail "kernel info missing from output"
+        echo "$A" | grep -Eqi "ubuntu|linux" || fail "OS info missing from output"
+        echo "$A" | grep -q "$(date +%Y)" || fail "date missing from output"
+        ok SYSINFO ;;
+      lighttpd)
+        systemctl is-active --quiet lighttpd || fail "lighttpd is not running"
+        P=$(sudo ss -ltnp | grep lighttpd | head -n1 | awk '{print $4}' | sed 's/.*://')
+        [ -n "$P" ] || fail "lighttpd is not listening on any port"
+        [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$P")" = "200" ] || fail "lighttpd is not serving a page"
+        ok LIGHTTPD ;;
+      *)
+        echo "Usage: lab_verify <webserver|pyerror|recovery|sysinfo|lighttpd>"
+        exit 2 ;;
+      esac
+
+runcmd:
+  # login: remove the generic Ubuntu text (Last login, welcome, MOTD) and show a one-line banner
+  - touch /home/labuser/.hushlogin
+  - chmod -x /etc/update-motd.d/*
+  - truncate -s 0 /etc/motd
+  - |
+    printf '\n# Lab banner\n/usr/local/bin/lab-banner.sh\n' >> /home/labuser/.bashrc
+  # lab 1: rogue dev server grabs port 80 before nginx
+  - systemctl daemon-reload
+  - systemctl stop nginx
+  - systemctl enable --now dev-test-server.service
+  - systemctl restart nginx || true
+  # lab 3: create the files, then "accidentally" delete them
+  - python3 /opt/lab-setup/make_pdf.py
+  - sync
+  - rm -rf /home/labuser/Documents/Penetration_Test/*
+  - sync
+  - rm -rf /opt/lab-setup
+  # hand everything to the student
+  - chown -R labuser:labuser /home/labuser
