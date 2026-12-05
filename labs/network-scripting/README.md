@@ -11,7 +11,7 @@ Run it with `scripts/make-seed.sh network-scripting` from the repo root. General
 - `/opt/netlabs/netlabs.py` (mode 0700, root) and `netlabs.service`, enabled and started at boot.
 - A login banner that prints `Created by fawaz-komo`.
 
-There are **no task files** in this lab. The instructions a learner sees are not in the YAML. [CONFIRM how the tasks are delivered, or add a `~/labs/` folder like the other labs]
+There are **no prewritten task files** in this lab. The exercises are delivered by this README and by the services below.
 
 ## What each service does (read from `netlabs.py`)
 

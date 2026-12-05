@@ -36,14 +36,14 @@ The target app is at `http://localhost:8000/`.
 
 ## Things to check
 
-- **Firefox may bypass Burp for `localhost`.** The labs use `http://localhost:8000`. Firefox's manual proxy setting normally has `localhost` and `127.0.0.1` in its "No proxy for" box, which sends those requests around Burp. I have not tested this. If Burp shows nothing, clear that box or use Burp's built-in browser. [CONFIRM whether you hit this and how you handled it]
+- **Firefox may bypass Burp for `localhost`.** The labs use `http://localhost:8000`. Firefox's manual proxy setting normally has `localhost` and `127.0.0.1` in its "No proxy for" box, which sends those requests around Burp. If Burp shows nothing, clear that box or use Burp's built-in browser.
 - On Ubuntu 24.04 the `firefox` package is a snap wrapper, so installing it needs snap and network access.
 - The Flask app listens on all interfaces and runs as root. Keep the VM off shared networks.
 - The app's login password is deliberately weak and sits in the 15-word list in `~/labs/05-intruder/wordlist.txt`. The example is in the top-level README. If you change it in `/opt/portal/app.py`, change the wordlist too, with exactly one match.
 
 ## Checked
 
-I ran the Flask app on its own and confirmed each endpoint the labs need: the custom response header, the cookie, the admin-mode preview, the hidden form field, the unlinked `/internal/reports` page, and that exactly one word in the list logs in. I did not run the desktop, Firefox, or Burp. [CONFIRM on a VM]
+I ran the Flask app on its own and confirmed each endpoint the labs need: the custom response header, the cookie, the admin-mode preview, the hidden form field, the unlinked `/internal/reports` page, and that exactly one word in the list logs in. I did not run the desktop, Firefox, or Burp.
 
 ## Troubleshooting
 

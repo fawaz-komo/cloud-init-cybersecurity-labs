@@ -26,8 +26,8 @@ Run it with `scripts/make-seed.sh cryptography` from the repo root. General VM s
 
 The labs run on a stock Ubuntu Server for most of it: `python3`, `base64`, `xxd`, `md5sum`, and `openssl`.
 
-- **Lab 6 needs a steganography tool.** The task wording ("extract the hidden file", "passphrase") and the memo point to `steghide`. The YAML doesn't install it, so learners need `sudo apt install steghide` with internet, or you add it to the file's `packages:` list. [CONFIRM the tool you built the image with]
-- **Lab 7** can be solved with `strings`, `tail`, `xxd`, or `binwalk`. `strings` comes from `binutils`, which a minimal Ubuntu Server may not include. [CONFIRM which tool you expect and whether it is present on your base image]
+- **Lab 6 needs a steganography tool.** The task wording ("extract the hidden file", "passphrase") and the memo point to `steghide`. The YAML doesn't install it, so learners need `sudo apt install steghide` with internet, or the maintainer can add it to the file's `packages:` list.
+- **Lab 7** can be solved with `strings`, `tail`, `xxd`, or `binwalk`. `strings` comes from `binutils`, which a minimal Ubuntu Server may not include; install `binutils` if the base image omits it.
 
 ## Instructor notes (spoilers: how each lab is built, no answers)
 
@@ -41,7 +41,7 @@ The labs run on a stock Ubuntu Server for most of it: `python3`, `base64`, `xxd`
 
 ## Verified
 
-I solved labs 1, 2, 3, 4, 5 and 7 from the extracted files without hints. I did not test lab 6: `steghide` wasn't available where I tested. [CONFIRM by extracting the file yourself]
+I solved labs 1, 2, 3, 4, 5 and 7 from the extracted files without hints. I did not test lab 6: `steghide` wasn't available where I tested.
 
 ## Troubleshooting
 
