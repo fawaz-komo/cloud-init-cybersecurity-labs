@@ -2,7 +2,7 @@
 
 Six hands-on security labs, each written as a single cloud-init (`#cloud-config`) file for Ubuntu 24.04. Boot a fresh VM with one of the files as its user-data and it builds the lab: a student account, the packages and services the lab needs, and a `~/labs/` folder with the tasks.
 
-Created by fawaz-komo.
+Created by Komolafe Fawaz Ayobami ([fawaz-komo](https://github.com/fawaz-komo)).
 
 These are training environments. Several run deliberately weak services and every one gives the student account passwordless `sudo`. Run them only in a throwaway VM on NAT or host-only networking. See [Security notes](#security-notes).
 
@@ -98,6 +98,6 @@ Each lab folder has its own README with lab-specific notes.
 
 ## License and attribution
 
-[NEEDS YOUR INPUT: license choice. Until one is added, nobody has permission to reuse this code.]
+Released under the MIT License. See [LICENSE](LICENSE).
 
-[NEEDS YOUR INPUT: any attribution wording you want here.]
+Created by Komolafe Fawaz Ayobami ([fawaz-komo](https://github.com/fawaz-komo)). If you reuse or adapt these labs, keep the copyright notice in LICENSE.
