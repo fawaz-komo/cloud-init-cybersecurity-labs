@@ -40,11 +40,11 @@ All answers are plain recovered strings.
 
 ## Lab 7
 
-The page is a demo checkout (name, card number, expiry, CVV) and its form does nothing on submit. The script is base64 and decodes to code that reads those fields and sends them with `navigator.sendBeacon` to a URL on a `.local` host. A `.local` name doesn't resolve on the public internet, so nothing leaves the VM. Use fake card numbers anyway. [CONFIRM what you want the learner to show for this lab]
+The page is a demo checkout (name, card number, expiry, CVV) and its form does nothing on submit. The script is base64 and decodes to code that reads those fields and sends them with `navigator.sendBeacon` to a URL on a `.local` host. A `.local` name doesn't resolve on the public internet, so nothing leaves the VM. Use fake card numbers anyway.
 
 ## Notes
 
-- Ubuntu's `nodejs` package does not include `npm`, and no beautifier is installed. Learners get `node`, `curl`, and a browser if you forward the port. [CONFIRM which tools the module expects]
+- Ubuntu's `nodejs` package does not include `npm`, and no beautifier is installed. Learners get `node`, `curl`, and a browser if you forward the port.
 - I ran every script with Node and each one decodes to a plain string. Lab 6 prints its string to the console when run.
 - The pages mention an "Academy Portal" and a `.local` update host; both are fictional.
 

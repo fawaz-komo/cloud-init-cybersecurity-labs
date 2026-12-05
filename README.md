@@ -1,5 +1,9 @@
 # cloud-init-cybersecurity-labs
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04-E95420.svg)](https://ubuntu.com/)
+![Cloud-init](https://img.shields.io/badge/cloud--init-labs-blue)
+
 Six hands-on security labs, each written as a single cloud-init (`#cloud-config`) file for Ubuntu 24.04. Boot a fresh VM with one of the files as its user-data and it builds the lab: a student account, the packages and services the lab needs, and a `~/labs/` folder with the tasks.
 
 Created by Komolafe Fawaz Ayobami ([fawaz-komo](https://github.com/fawaz-komo)).
@@ -21,8 +25,8 @@ These are training environments. Several run deliberately weak services and ever
 
 ## What you need
 
-- A hypervisor. I used VirtualBox. [CONFIRM: VirtualBox version and host OS]
-- An Ubuntu 24.04 x86_64 image: the Server ISO installed to a VM, or the Ubuntu cloud image. [CONFIRM: which one you tested]
+- A hypervisor. VirtualBox is the tested workflow, but VMware or another Type 2 hypervisor should also work.
+- An Ubuntu 24.04 x86_64 Server ISO or cloud image.
 - One of `cloud-localds` (package `cloud-image-utils`), `genisoimage`, or `xorriso` to build the seed ISO. `scripts/make-seed.sh` uses whichever it finds.
 - `python3` and `openssl` on the machine where you run the script (only needed if you set your own password).
 
@@ -48,7 +52,7 @@ Versions are not pinned. The files install whatever Ubuntu 24.04's repositories 
    cloud-init status --wait
    ```
 
-   If the VM already booted once without the seed (for example, right after installing from the ISO), attach the seed, then run `sudo cloud-init clean --logs` and reboot so cloud-init treats it as a first boot. [CONFIRM: this matches how you ran it]
+   If the VM already booted once without the seed (for example, right after installing from the ISO), attach the seed, then run `sudo cloud-init clean --logs` and reboot so cloud-init treats it as a first boot.
 
 5. Log in as `labuser` on the VM console. Task files are in `~/labs/`.
 
@@ -94,7 +98,7 @@ Each lab folder has its own README with lab-specific notes.
 - All six files parse and validate against cloud-init's JSON schema (no errors).
 - Every embedded script compiles.
 - Run outside a VM: the `gdork` queries, the four socket servers and the web login in `netlabs.py`, the Flask target app, the JavaScript labs, crypto labs 1, 2, 3, 4, 5 and 7, the `lab_verify` pass/fail states for `pyerror`, `recovery` and `sysinfo`, and the seed script's password swap.
-- **Not yet verified on a full VM boot** of these exact files: everything that needs real services or tools, including the nginx and lighttpd checks, the file-recovery lab, `steghide` in crypto lab 6, and Burp with Firefox. [CONFIRM or fill in what you retest]
+- **Not yet verified on a full VM boot** of these exact files: everything that needs real services or tools, including the nginx and lighttpd checks, the file-recovery lab, `steghide` in crypto lab 6, and Burp with Firefox.
 
 ## License and attribution
 

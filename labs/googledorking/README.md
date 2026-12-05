@@ -40,8 +40,8 @@ Supported: `site:`, `intitle:`, `inurl:`, `filetype:`, `intext:`, `cache:`, quot
 
 - **It is a mock, not Google.** `OR` and `*` are accepted in a query but have no effect on which pages match. `site:` is a substring match on the domain. `cache:` only knows the single entry in `cached.json`.
 - **A VM login password was added.** The original file locked the account and relied on the platform for access. For a standalone VM that means nobody can log in at the console, so this file now sets the same example password as the other labs. Change it before running.
-- I ran each lab's natural query. Labs 1, 2, 4, 5, 7 and 8 each return exactly one page, and lab 6's `cache:` query returns the cached page. Lab 3 is the exception: `intitle:"index of" intitle:admin` returns two pages (`Index of /admin` and `Index of /reports/admin`, the latter being lab 8's target), while the exact phrase `intitle:"index of /admin"` returns one. [CONFIRM that's intended]
-- The organizations are invented. [CONFIRM none matches a real organization]
+- I ran each lab's natural query. Labs 1, 2, 4, 5, 7 and 8 each return exactly one page, and lab 6's `cache:` query returns the cached page. Lab 3 is the exception: `intitle:"index of" intitle:admin` returns two pages (`Index of /admin` and `Index of /reports/admin`, the latter being lab 8's target), while the exact phrase `intitle:"index of /admin"` returns one.
+- The organizations and domains in the mock index are fictional; use the content only inside this lab.
 
 ## Troubleshooting
 
